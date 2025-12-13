@@ -34,35 +34,36 @@ fi
 echo "Bucket: ${BUCKET_NAME}"
 echo ""
 
-# Get the project root directory (parent of cloudformation directory)
+# Get the project root directory
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-PROJECT_ROOT="$( cd "${SCRIPT_DIR}/.." && pwd )"
+PROJECT_ROOT="$( cd "${SCRIPT_DIR}/../../.." && pwd )"
+SRC_DIR="${PROJECT_ROOT}/src"
 
 # Upload files with proper content types and cache control
-echo "Syncing files..."
+echo "Syncing files from ${SRC_DIR}..."
 
-aws s3 sync "${PROJECT_ROOT}" "s3://${BUCKET_NAME}/" \
+aws s3 sync "${SRC_DIR}" "s3://${BUCKET_NAME}/" \
     --exclude "*" \
     --include "index.html" \
-    --include "styles.css" \
-    --include "app.js" \
-    --cache-control "public, max-age=3600" \
-    --content-type "text/html" \
-    --exclude "index.html" \
     --include "*.css" \
-    --cache-control "public, max-age=31536000, immutable" \
-    --content-type "text/css" \
-    --exclude "*.css" \
     --include "*.js" \
-    --cache-control "public, max-age=31536000, immutable" \
-    --content-type "application/javascript" \
     --delete \
     --region "${REGION}"
 
-# Set index.html with shorter cache
-aws s3 cp "${PROJECT_ROOT}/index.html" "s3://${BUCKET_NAME}/index.html" \
+# Set proper content types and cache headers
+aws s3 cp "${SRC_DIR}/index.html" "s3://${BUCKET_NAME}/index.html" \
     --cache-control "public, max-age=3600" \
     --content-type "text/html" \
+    --region "${REGION}"
+
+aws s3 cp "${SRC_DIR}/styles.css" "s3://${BUCKET_NAME}/styles.css" \
+    --cache-control "public, max-age=31536000, immutable" \
+    --content-type "text/css" \
+    --region "${REGION}"
+
+aws s3 cp "${SRC_DIR}/app.js" "s3://${BUCKET_NAME}/app.js" \
+    --cache-control "public, max-age=31536000, immutable" \
+    --content-type "application/javascript" \
     --region "${REGION}"
 
 # Invalidate CloudFront cache

@@ -58,5 +58,5 @@ echo "6. Click 'Create Resources' to deploy"
 echo ""
 echo "✨ Your app will be live in a few minutes!"
 echo ""
-echo "For more details, see DEPLOY.md"
+echo "For more details, see deploy/digitalocean/DEPLOY.md"
 

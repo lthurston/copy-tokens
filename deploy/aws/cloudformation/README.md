@@ -108,7 +108,7 @@ BUCKET_NAME=$(aws cloudformation describe-stacks \
   --query 'Stacks[0].Outputs[?OutputKey==`S3BucketName`].OutputValue' \
   --output text)
 
-aws s3 sync ../ s3://$BUCKET_NAME/ \
+aws s3 sync ../../src s3://$BUCKET_NAME/ \
   --exclude "*" \
   --include "index.html" \
   --include "*.css" \

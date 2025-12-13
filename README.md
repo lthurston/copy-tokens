@@ -23,7 +23,7 @@ This will check your git setup and guide you through the deployment process.
 4. DigitalOcean will auto-detect the Dockerfile
 5. Deploy!
 
-See [DEPLOY.md](./DEPLOY.md) for detailed deployment instructions.
+See [deploy/digitalocean/DEPLOY.md](./deploy/digitalocean/DEPLOY.md) for detailed deployment instructions.
 
 ### Deploy to AWS
 
@@ -32,19 +32,19 @@ See [DEPLOY.md](./DEPLOY.md) for detailed deployment instructions.
 Deploy to a free-tier EC2 instance with nginx:
 
 ```bash
-cd cloudformation/ec2
+cd deploy/aws/cloudformation/ec2
 export KEY_PAIR_NAME=your-key-pair-name
 ./deploy.sh
 ```
 
-See [cloudformation/ec2/README.md](./cloudformation/ec2/README.md) for detailed EC2 deployment instructions.
+See [deploy/aws/cloudformation/ec2/README.md](./deploy/aws/cloudformation/ec2/README.md) for detailed EC2 deployment instructions.
 
 #### Option 2: S3 + CloudFront (Scalable)
 
 Deploy to AWS using CloudFormation nested stacks:
 
 ```bash
-cd cloudformation
+cd deploy/aws/cloudformation
 export PROJECT_NAME=copy-tokens
 export ENVIRONMENT=prod
 export S3_BUCKET=your-cf-templates-bucket
@@ -52,13 +52,31 @@ export S3_BUCKET=your-cf-templates-bucket
 ./upload-files.sh
 ```
 
-See [cloudformation/README.md](./cloudformation/README.md) for detailed S3/CloudFront deployment instructions.
+See [deploy/aws/cloudformation/README.md](./deploy/aws/cloudformation/README.md) for detailed S3/CloudFront deployment instructions.
+
+## Project Structure
+
+```
+copy-tokens/
+├── src/              # Application source files
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── docker/           # Docker configuration
+│   ├── Dockerfile
+│   └── docker-compose.yml
+├── deploy/           # Deployment configurations
+│   ├── aws/          # AWS CloudFormation templates
+│   └── digitalocean/ # DigitalOcean deployment scripts
+└── docs/             # Additional documentation
+```
 
 ## Running Locally
 
 ### Using Docker Compose (Recommended)
 
 ```bash
+cd docker
 docker-compose up --build
 ```
 
@@ -67,8 +85,8 @@ The application will be available at `http://localhost:8080`
 ### Using Docker directly
 
 ```bash
-# Build the image
-docker build -t copy-tokens .
+# Build the image (from project root)
+docker build -f docker/Dockerfile -t copy-tokens .
 
 # Run the container
 docker run -p 8080:80 copy-tokens
@@ -78,5 +96,5 @@ The application will be available at `http://localhost:8080`
 
 ### Running without Docker
 
-Simply open `index.html` in your web browser.
+Simply open `src/index.html` in your web browser.
 

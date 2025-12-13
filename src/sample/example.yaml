@@ -1,0 +1,33 @@
+# Sample YAML Configuration File
+application:
+  name: Copy Tokens
+  version: 1.0.0
+  environment: production
+
+server:
+  host: localhost
+  port: 8080
+  ssl: true
+  certificates:
+    - cert1.pem
+    - cert2.pem
+
+database:
+  host: db.example.com
+  port: 5432
+  name: copytokens
+  credentials:
+    username: admin
+    password: secret123
+
+features:
+  - token-extraction
+  - regex-filtering
+  - dark-mode
+  - clipboard-integration
+
+tokens:
+  api_key: "sk_live_1234567890abcdef"
+  secret_key: "secret_abcdef1234567890"
+  access_token: "access_token_xyz789"
+

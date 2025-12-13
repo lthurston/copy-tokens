@@ -45,7 +45,7 @@ fi
 
 # Get the directory of this script
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-PROJECT_ROOT="$( cd "${SCRIPT_DIR}/../.." && pwd )"
+PROJECT_ROOT="$( cd "${SCRIPT_DIR}/../../../../.." && pwd )"
 
 # Check if stack exists
 if aws cloudformation describe-stacks --stack-name "${STACK_NAME}" --region "${REGION}" &> /dev/null; then
@@ -143,9 +143,9 @@ chmod 400 "${KEY_FILE}" 2>/dev/null || true
 scp -i "${KEY_FILE}" \
     -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null \
-    "${PROJECT_ROOT}/index.html" \
-    "${PROJECT_ROOT}/styles.css" \
-    "${PROJECT_ROOT}/app.js" \
+    "${PROJECT_ROOT}/src/index.html" \
+    "${PROJECT_ROOT}/src/styles.css" \
+    "${PROJECT_ROOT}/src/app.js" \
     ec2-user@${PUBLIC_IP}:/tmp/
 
 # Move files to nginx directory and restart

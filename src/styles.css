@@ -228,6 +228,85 @@ body {
 #clipboard-value {
   color: var(--text-clipboard-value);
 }
+#token-splitter-manager {
+  margin: 2em 0 1em 0;
+  border: 1px solid var(--border-regex-manager);
+  background: var(--bg-regex-manager);
+  padding: 1.1em;
+  border-radius: 7px;
+  max-width: 740px;
+}
+#token-splitter-manager h3 {
+  margin-top: 0.04em;
+  margin-bottom: 0.55em;
+  font-size: 1.1em;
+  color: var(--text-regex-manager);
+  font-weight: bold;
+}
+.splitter-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.8em;
+  flex-wrap: wrap;
+}
+.splitter-controls label {
+  font-weight: bold;
+  color: var(--text-regex-manager);
+  white-space: nowrap;
+}
+.splitter-controls input[type="text"] {
+  font-family: monospace;
+  font-size: 1em;
+  flex: 1;
+  min-width: 200px;
+  padding: 0.4em 0.6em;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 3px;
+}
+.splitter-controls button {
+  background: var(--button-primary);
+  color: white;
+  padding: 0.4em 1em;
+  border: none;
+  border-radius: 3px;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: background 0.13s;
+  white-space: nowrap;
+}
+.splitter-controls button:hover {
+  background: var(--button-primary-hover);
+}
+.splitter-examples {
+  margin-top: 0.8em;
+  padding-top: 0.8em;
+  border-top: 1px solid var(--border-regex-manager);
+}
+.splitter-examples strong {
+  display: block;
+  margin-bottom: 0.5em;
+  color: var(--text-regex-manager);
+  font-size: 0.95em;
+}
+.example-btn {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 3px;
+  padding: 0.3em 0.7em;
+  margin: 0.2em 0.3em 0.2em 0;
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: background 0.13s, border-color 0.13s;
+  font-family: monospace;
+}
+.example-btn:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border-secondary);
+}
 #regex-manager {
   margin: 2em 0 1em 0;
   border: 1px solid var(--border-regex-manager);

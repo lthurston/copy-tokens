@@ -1,0 +1,7 @@
+name,email,api_key,status
+John Doe,john@example.com,api_key_12345,active
+Jane Smith,jane@example.com,api_key_67890,active
+Bob Johnson,bob@example.com,api_key_abcde,inactive
+Alice Williams,alice@example.com,api_key_fghij,active
+Charlie Brown,charlie@example.com,api_key_klmno,pending
+

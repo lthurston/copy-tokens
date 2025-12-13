@@ -15,6 +15,10 @@ const themeSelectorClipboard = document.getElementById('theme-selector-clipboard
 const filterControls = document.getElementById('filter-controls');
 const applyFilterBtn = document.getElementById('apply-filter-btn');
 const resetFilterBtn = document.getElementById('reset-filter-btn');
+const tokenSplitterManager = document.getElementById('token-splitter-manager');
+const tokenSplitterInput = document.getElementById('token-splitter');
+const applySplitterBtn = document.getElementById('apply-splitter-btn');
+const exampleBtns = document.querySelectorAll('.example-btn');
 
 // Theme management
 function getStoredTheme() {
@@ -180,6 +184,8 @@ let lastInputFileText = "";
 let originalFileText = "";
 // Track if filter is currently applied
 let filterApplied = false;
+// Token splitter pattern (default: whitespace)
+let tokenSplitterPattern = "\\s+";
 
 function removeDropzone() {
   if (dropzone && dropzone.parentNode) {
@@ -214,7 +220,10 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
-    // Hide regex manager when no file is loaded
+    // Hide token splitter manager and regex manager when no file is loaded
+    if (tokenSplitterManager) {
+      tokenSplitterManager.classList.add('hidden');
+    }
     if (regexManager) {
       regexManager.classList.add('hidden');
     }
@@ -239,7 +248,10 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
-    // Show regex manager when file is loaded
+    // Show token splitter manager and regex manager when file is loaded
+    if (tokenSplitterManager) {
+      tokenSplitterManager.classList.remove('hidden');
+    }
     if (regexManager) {
       regexManager.classList.remove('hidden');
     }
@@ -298,31 +310,94 @@ function escapeHtml(text) {
 }
 
 function tokenize(text) {
-  // Split into tokens: words, numbers, punctuation, but preserve lines.
-  // We'll treat all whitespace (\s+) as "splitters", except newlines.
-  // So split by tokens and newlines.
+  // Split into tokens using the configured splitter pattern, but preserve lines.
   const tokens = [];
   // Split on newline, then tokenize each line
   const lines = text.split('\n');
+  
+  // Create regex from splitter pattern
+  // Default to whitespace if pattern is empty or invalid
+  let splitterRegex;
+  try {
+    if (!tokenSplitterPattern || tokenSplitterPattern.trim() === '') {
+      splitterRegex = /\s+/;
+    } else {
+      // Unescape common escape sequences
+      let pattern = tokenSplitterPattern
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t')
+        .replace(/\\r/g, '\r');
+      splitterRegex = new RegExp(pattern);
+    }
+  } catch (e) {
+    // Invalid regex, fall back to whitespace
+    console.warn('Invalid splitter pattern, using default whitespace:', e);
+    splitterRegex = /\s+/;
+  }
+  
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
-    // Match words/numbers/punctuation
-    // ([^\s]+) matches non-whitespace tokens
-    // (\s+) matches whitespace (to preserve indentation)
-    const parts = line.match(/([^\s]+)|(\s+)/g) || [];
-    if (parts.length === 0 && li < lines.length - 1) {
+    
+    if (line.length === 0 && li < lines.length - 1) {
       // blank line, preserve as newline
       tokens.push({text: "", isNewline: true, lineNumber: li + 1});
-    }
-    for (const t of parts) {
-      if (/^\s+$/.test(t)) {
-        if (t.indexOf(' ') !== -1) {
-          tokens.push({text: t, isSpace: true, lineNumber: li + 1});
+    } else if (line.length > 0) {
+      // Split line into tokens and separators
+      // Use a pattern that matches either separators or tokens
+      const parts = [];
+      let lastIndex = 0;
+      let match;
+      
+      // Reset regex for this line
+      const globalRegex = new RegExp(splitterRegex.source, 'g');
+      globalRegex.lastIndex = 0;
+      
+      while ((match = globalRegex.exec(line)) !== null) {
+        // Add text before the separator as a token
+        if (match.index > lastIndex) {
+          const tokenText = line.substring(lastIndex, match.index);
+          if (tokenText.length > 0) {
+            parts.push({type: 'token', text: tokenText});
+          }
         }
-      } else {
-        tokens.push({text: t, lineNumber: li + 1});
+        
+        // Add the separator
+        if (match[0].length > 0) {
+          parts.push({type: 'separator', text: match[0]});
+        }
+        
+        lastIndex = globalRegex.lastIndex;
+      }
+      
+      // Add remaining text after last separator
+      if (lastIndex < line.length) {
+        const tokenText = line.substring(lastIndex);
+        if (tokenText.length > 0) {
+          parts.push({type: 'token', text: tokenText});
+        }
+      }
+      
+      // If no separators found, treat entire line as one token (or use default whitespace splitting)
+      if (parts.length === 0) {
+        parts.push({type: 'token', text: line});
+      }
+      
+      // Convert parts to tokens
+      for (const part of parts) {
+        if (part.type === 'token') {
+          tokens.push({text: part.text, lineNumber: li + 1});
+        } else if (part.type === 'separator') {
+          // Check if separator is whitespace
+          if (/^\s+$/.test(part.text)) {
+            tokens.push({text: part.text, isSpace: true, lineNumber: li + 1});
+          } else {
+            // Non-whitespace separator - treat as space for display
+            tokens.push({text: part.text, isSpace: true, lineNumber: li + 1});
+          }
+        }
       }
     }
+    
     if (li < lines.length - 1) tokens.push({text: "\n", isNewline: true, lineNumber: li + 1});
   }
   return tokens;
@@ -733,6 +808,49 @@ if (applyFilterBtn) {
 }
 if (resetFilterBtn) {
   resetFilterBtn.addEventListener('click', resetFilter);
+}
+
+// Token splitter functionality
+function applyTokenSplitter() {
+  if (!fileLoaded || !lastInputFileText) return;
+  
+  const splitterValue = tokenSplitterInput ? tokenSplitterInput.value.trim() : "\\s+";
+  if (splitterValue === '') {
+    tokenSplitterPattern = "\\s+";
+  } else {
+    tokenSplitterPattern = splitterValue;
+  }
+  
+  // Re-render tokens with new splitter
+  renderTokens(lastInputFileText);
+}
+
+// Apply splitter button
+if (applySplitterBtn) {
+  applySplitterBtn.addEventListener('click', applyTokenSplitter);
+}
+
+// Enter key on splitter input
+if (tokenSplitterInput) {
+  tokenSplitterInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyTokenSplitter();
+    }
+  });
+}
+
+// Example buttons
+if (exampleBtns) {
+  exampleBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const splitter = this.getAttribute('data-splitter');
+      if (tokenSplitterInput) {
+        tokenSplitterInput.value = splitter;
+        applyTokenSplitter();
+      }
+    });
+  });
 }
 
 // Ensure clipboard is hidden on page load (before any file is uploaded)

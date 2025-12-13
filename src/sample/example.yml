@@ -1,0 +1,17 @@
+# Alternative YAML file extension
+settings:
+  theme: dark
+  language: en
+  region: us
+
+endpoints:
+  api: https://api.example.com/v1
+  webhook: https://webhook.example.com/events
+  storage: s3://bucket-name/path
+
+authentication:
+  method: oauth2
+  client_id: client_12345
+  client_secret: secret_67890
+  refresh_token: refresh_abc123
+

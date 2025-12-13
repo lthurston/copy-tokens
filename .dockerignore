@@ -1,5 +1,27 @@
-sample.txt
-.git
+# Deployment files
+deploy/
+cloudformation/
+.dockerignore
 .gitignore
-*.md
 
+# Documentation
+docs/
+*.md
+!README.md
+
+# Development files
+sample/
+.git/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local

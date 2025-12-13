@@ -1,0 +1,21 @@
+{
+  "name": "Copy Tokens Example",
+  "version": "1.0.0",
+  "description": "Sample JSON file for testing",
+  "tokens": [
+    "token1",
+    "token2",
+    "token3"
+  ],
+  "config": {
+    "host": "example.com",
+    "port": 8080,
+    "ssl": true
+  },
+  "features": [
+    "token-copying",
+    "regex-filtering",
+    "dark-mode"
+  ]
+}
+

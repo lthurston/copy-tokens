@@ -91,7 +91,7 @@ echo "Public IP: ${PUBLIC_IP}"
 ```bash
 # From project root directory
 scp -i ~/.ssh/your-key.pem \
-  index.html styles.css app.js \
+  src/index.html src/styles.css src/app.js \
   ec2-user@${PUBLIC_IP}:/tmp/
 
 # SSH and move files
@@ -114,9 +114,9 @@ PUBLIC_IP=$(aws cloudformation describe-stacks \
   --query 'Stacks[0].Outputs[?OutputKey==`PublicIP`].OutputValue' \
   --output text)
 
-# Upload new files
+# Upload new files (from project root)
 scp -i ~/.ssh/your-key.pem \
-  index.html styles.css app.js \
+  src/index.html src/styles.css src/app.js \
   ec2-user@${PUBLIC_IP}:/tmp/
 
 # Move and restart
