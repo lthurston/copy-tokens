@@ -6,20 +6,31 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="theme-selector-standalone">
+    <label for="theme-select">Theme:</label>
+    <select id="theme-select">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </div>
   <div id="clipboard-display" class="hidden">
-    <span id="clipboard-label">Clipboard:</span>
-    <span id="clipboard-value" style="font-family: monospace; color:#155119;"></span>
+    <div id="clipboard-content">
+      <span id="clipboard-label">Clipboard:</span>
+      <span id="clipboard-value" style="font-family: monospace;"></span>
+    </div>
+    <div id="theme-selector-clipboard"></div>
   </div>
   <h1 style="margin-top:2.5em;">Drag and Drop a File</h1>
   <div id="dropzone">Drop your file here or click to select</div>
   <input type="file" id="fileInput" accept=".txt,.json,.md,.yaml,.yml,.csv,.log,.ini,.conf" class="hidden" />
   <div id="help" class="hidden">Click any token to copy it to your clipboard!</div>
-  <div id="regex-manager">
+  <div id="regex-manager" class="hidden">
     <h3>Token Filter Rules (Regex)</h3>
     <div class="copiable-note">
       You can add rules to <b>include or exclude</b> tokens by regex.<br>
-      <span style="color:#222;">Inclusion rules are applied first. If any <span style="color:#39d134;">Include</span> rule matches, the token is copiable. If none match and there is at least one <span style="color:#39d134;">Include</span> rule, the token is NOT copiable.<br>
-      Otherwise, all tokens are included except those that match an <span style="color:#be3838;">Exclude</span> rule.</span>
+      <span class="copiable-note-text">Inclusion rules are applied first. If any <span class="include-color">Include</span> rule matches, the token is copiable. If none match and there is at least one <span class="include-color">Include</span> rule, the token is NOT copiable.<br>
+      Otherwise, all tokens are included except those that match an <span class="exclude-color">Exclude</span> rule.</span>
     </div>
     <form id="regex-list" autocomplete="off"></form>
     <button id="add-regex-btn" type="button">+ Add Rule</button>

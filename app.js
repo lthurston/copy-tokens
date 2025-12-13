@@ -9,6 +9,60 @@ const clipboardValueSpan = document.getElementById('clipboard-value');
 const regexManager = document.getElementById('regex-manager');
 const regexList = document.getElementById('regex-list');
 const addRegexBtn = document.getElementById('add-regex-btn');
+const themeSelect = document.getElementById('theme-select');
+const themeSelectorStandalone = document.getElementById('theme-selector-standalone');
+const themeSelectorClipboard = document.getElementById('theme-selector-clipboard');
+
+// Theme management
+function getStoredTheme() {
+  return localStorage.getItem('theme') || 'system';
+}
+
+function setStoredTheme(theme) {
+  localStorage.setItem('theme', theme);
+}
+
+function getSystemTheme() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getEffectiveTheme() {
+  const stored = getStoredTheme();
+  return stored === 'system' ? getSystemTheme() : stored;
+}
+
+function applyTheme(theme) {
+  const effectiveTheme = theme === 'system' ? getSystemTheme() : theme;
+  document.documentElement.setAttribute('data-theme', effectiveTheme);
+}
+
+function initTheme() {
+  const storedTheme = getStoredTheme();
+  if (themeSelect) {
+    themeSelect.value = storedTheme;
+  }
+  applyTheme(storedTheme);
+  
+  // Listen for system theme changes when theme is set to "system"
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  mediaQuery.addEventListener('change', (e) => {
+    if (getStoredTheme() === 'system') {
+      applyTheme('system');
+    }
+  });
+}
+
+// Initialize theme on page load
+initTheme();
+
+// Listen for theme selector changes
+if (themeSelect) {
+  themeSelect.addEventListener('change', (e) => {
+    const selectedTheme = e.target.value;
+    setStoredTheme(selectedTheme);
+    applyTheme(selectedTheme);
+  });
+}
 
 // Copiable token filters: array of {pattern, mode: "include"|"exclude"}
 let regexRules = [];
@@ -26,6 +80,11 @@ let tokenCopiableStates = [];
 
 // For detecting if the user is entering a number to advance
 let pendingTabAdvance = ""; // e.g. stores "3" if user types 3 before tab
+
+// Ensure clipboard is hidden on page load
+if (clipboardDisplayDiv) {
+  clipboardDisplayDiv.classList.add('hidden');
+}
 
 // Regex manager UI functions
 function renderRegexRules() {
@@ -111,6 +170,24 @@ function removeDropzone() {
   }
 }
 
+// Move theme selector from standalone position to clipboard box
+function moveThemeSelectorToClipboard() {
+  if (themeSelect && themeSelectorStandalone && themeSelectorClipboard) {
+    // Move the actual select element and label to clipboard box
+    const label = themeSelectorStandalone.querySelector('label');
+    const select = themeSelectorStandalone.querySelector('select');
+    
+    if (label && select) {
+      // Move elements to clipboard box
+      themeSelectorClipboard.appendChild(label);
+      themeSelectorClipboard.appendChild(select);
+      
+      // Hide standalone container
+      themeSelectorStandalone.style.display = 'none';
+    }
+  }
+}
+
 function handleFile(file) {
   if (!file) {
     output.textContent = "Please select a file.";
@@ -120,6 +197,10 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
+    // Hide regex manager when no file is loaded
+    if (regexManager) {
+      regexManager.classList.add('hidden');
+    }
     tokenElements = [];
     tokenCopiableStates = [];
     lineNumbersDiv.textContent = "";
@@ -136,6 +217,12 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
+    // Show regex manager when file is loaded
+    if (regexManager) {
+      regexManager.classList.remove('hidden');
+    }
+    // Move theme selector into clipboard box when file is loaded
+    moveThemeSelectorToClipboard();
     // Remove the dropzone once file is loaded
     removeDropzone();
   };
@@ -347,21 +434,24 @@ function syncLineNumberHeights() {
   });
 }
 
-// Clipboard display only shows most recent copied token
+// Clipboard display shows after a file has been uploaded
+// Displays the most recent copied token, or empty if none copied yet
 function updateClipboardDisplay() {
-  if (!fileLoaded || !lastCopiedToken) {
-    clipboardDisplayDiv.classList.add('hidden');
-  } else {
-    clipboardDisplayDiv.classList.remove('hidden');
-  }
+  // Always hide if no file is loaded yet
   if (!fileLoaded) {
+    clipboardDisplayDiv.classList.add('hidden');
     clipboardValueSpan.textContent = "";
     return;
   }
-  if (!lastCopiedToken) {
-    clipboardValueSpan.textContent = "";
-  } else {
+  
+  // File is loaded - show clipboard box (even if no token copied yet)
+  clipboardDisplayDiv.classList.remove('hidden');
+  
+  // Display the copied token if one exists, otherwise leave empty
+  if (lastCopiedToken) {
     clipboardValueSpan.textContent = lastCopiedToken;
+  } else {
+    clipboardValueSpan.textContent = "";
   }
 }
 
@@ -496,6 +586,10 @@ document.addEventListener('keydown', function(e) {
 
 renderRegexRules();
 
-// Initially show blank clipboard (should be hidden at startup)
+// Ensure clipboard is hidden on page load (before any file is uploaded)
+// This is redundant but ensures it's definitely hidden
+if (clipboardDisplayDiv) {
+  clipboardDisplayDiv.classList.add('hidden');
+}
 updateClipboardDisplay();
 
