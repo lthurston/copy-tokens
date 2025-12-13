@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Copy Tokens - Main Stack - Static web application deployment'
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: copy-tokens
+    Description: Project name used for resource naming
+  
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Environment name
+  
+  DomainName:
+    Type: String
+    Default: ''
+    Description: Optional custom domain name (e.g., copytokens.example.com)
+  
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: Optional ACM certificate ARN for custom domain (must be in us-east-1)
+
+Resources:
+  S3Stack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: s3-stack.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        Environment: !Ref Environment
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref Environment
+
+  CloudFrontStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: S3Stack
+    Properties:
+      TemplateURL: cloudfront-stack.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        Environment: !Ref Environment
+        S3BucketName: !GetAtt S3Stack.Outputs.BucketName
+        DomainName: !Ref DomainName
+        CertificateArn: !Ref CertificateArn
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+  WebsiteURL:
+    Description: CloudFront distribution URL
+    Value: !GetAtt CloudFrontStack.Outputs.DistributionURL
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-WebsiteURL'
+  
+  S3BucketName:
+    Description: S3 bucket name for static files
+    Value: !GetAtt S3Stack.Outputs.BucketName
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-BucketName'
+  
+  CloudFrontDistributionId:
+    Description: CloudFront distribution ID
+    Value: !GetAtt CloudFrontStack.Outputs.DistributionId
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-DistributionId'
+

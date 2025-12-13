@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Copy Tokens - Route53 Stack - DNS configuration (optional)'
+
+Parameters:
+  ProjectName:
+    Type: String
+    Description: Project name used for resource naming
+  
+  Environment:
+    Type: String
+    Description: Environment name
+  
+  DomainName:
+    Type: String
+    Description: Domain name (e.g., copytokens.example.com)
+  
+  HostedZoneId:
+    Type: String
+    Description: Route53 hosted zone ID for the domain
+  
+  CloudFrontDistributionDomain:
+    Type: String
+    Description: CloudFront distribution domain name
+
+Resources:
+  DNSRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !Ref CloudFrontDistributionDomain
+        HostedZoneId: Z2FDTNDATAQYW2  # CloudFront hosted zone ID
+        EvaluateTargetHealth: false
+
+  DNSRecordIPv6:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: AAAA
+      AliasTarget:
+        DNSName: !Ref CloudFrontDistributionDomain
+        HostedZoneId: Z2FDTNDATAQYW2  # CloudFront hosted zone ID
+        EvaluateTargetHealth: false
+
+Outputs:
+  DomainName:
+    Description: Configured domain name
+    Value: !Ref DomainName
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-DomainName'
+

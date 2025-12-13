@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Copy Tokens - ECS Main Stack - Containerized deployment'
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: copy-tokens
+    Description: Project name used for resource naming
+  
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Environment name
+  
+  DomainName:
+    Type: String
+    Default: ''
+    Description: Optional custom domain name (e.g., copytokens.example.com)
+  
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: Optional ACM certificate ARN for HTTPS
+  
+  DesiredCount:
+    Type: Number
+    Default: 1
+    Description: Desired number of tasks to run
+  
+  Cpu:
+    Type: String
+    Default: '256'
+    AllowedValues:
+      - '256'
+      - '512'
+      - '1024'
+      - '2048'
+      - '4096'
+    Description: CPU units for the task (256 = 0.25 vCPU)
+  
+  Memory:
+    Type: String
+    Default: '512'
+    AllowedValues:
+      - '512'
+      - '1024'
+      - '2048'
+      - '4096'
+      - '8192'
+    Description: Memory (MB) for the task
+
+Resources:
+  VPCStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: vpc-stack.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        Environment: !Ref Environment
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref Environment
+
+  ECRStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ecr-stack.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        Environment: !Ref Environment
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref Environment
+
+  ECSStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn:
+      - VPCStack
+      - ECRStack
+    Properties:
+      TemplateURL: ecs-stack.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        Environment: !Ref Environment
+        VpcId: !GetAtt VPCStack.Outputs.VpcId
+        SubnetIds: !GetAtt VPCStack.Outputs.PublicSubnetIds
+        ECRRepositoryUri: !GetAtt ECRStack.Outputs.RepositoryUri
+        DesiredCount: !Ref DesiredCount
+        Cpu: !Ref Cpu
+        Memory: !Ref Memory
+        DomainName: !Ref DomainName
+        CertificateArn: !Ref CertificateArn
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+  ServiceURL:
+    Description: Application Load Balancer URL
+    Value: !GetAtt ECSStack.Outputs.LoadBalancerURL
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-ServiceURL'
+  
+  ECRRepositoryUri:
+    Description: ECR repository URI
+    Value: !GetAtt ECRStack.Outputs.RepositoryUri
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-ECRRepositoryUri'
+  
+  ClusterName:
+    Description: ECS cluster name
+    Value: !GetAtt ECSStack.Outputs.ClusterName
+    Export:
+      Name: !Sub '${ProjectName}-${Environment}-ClusterName'
+
