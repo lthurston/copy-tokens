@@ -23,6 +23,14 @@
       background: #acf2bd;
       border-color: #7fda94;
     }
+    .token.noncopiable {
+      opacity: 0.58;
+      color: #a0a0a0;
+      background: #f1f1f1;
+      border-color: #cccccc;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
     #output pre {
       margin: 0;
       white-space: pre-wrap;
@@ -72,10 +80,79 @@
     #clipboard-display {
       transition: box-shadow 0.19s;
     }
+    /* Regexp manager styles */
+    #regex-manager {
+      margin: 2em 0 1em 0;
+      border: 1px solid #d2d9ee;
+      background: #f5f8ff;
+      padding: 1.1em;
+      border-radius: 7px;
+      max-width: 740px;
+    }
+    #regex-manager h3 {
+      margin-top: 0.04em;
+      margin-bottom: 0.55em;
+      font-size: 1.1em;
+      color: #23416e;
+      font-weight: bold;
+    }
+    .regex-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: .7em;
+    }
+    .regex-row input[type="text"] {
+      font-family: monospace;
+      font-size: 1em;
+      width: 300px;
+      margin-right: .6em;
+      padding: 2px 6px;
+    }
+    .regex-row select {
+      margin-right: .6em;
+      font-size: 1em;
+    }
+    .regex-row button {
+      margin-right: .2em;
+    }
+    #add-regex-btn {
+      background: #456cff;
+      color: white;
+      padding: 0.38em 1em;
+      border: none;
+      border-radius: 3px;
+      font-size: 0.98em;
+      cursor: pointer;
+      margin-top: .32em;
+      transition: background 0.13s;
+    }
+    #add-regex-btn:hover {
+      background: #314fb5;
+    }
+    .regex-row .error-msg {
+      color: #ac3151;
+      font-size: 0.95em;
+      margin-left: .7em;
+    }
+    .copiable-note {
+      color: #456cff;
+      font-size: 0.97em;
+      margin-top: .35em;
+      margin-bottom: .3em;
+      padding-left: .1em;
+    }
     @media (max-width: 650px) {
       #clipboard-display {
         font-size: 0.98em;
         padding: 0.7em 0.3em;
+      }
+      #regex-manager {
+        padding: 0.6em;
+        max-width: 100%;
+      }
+      .regex-row input[type="text"] {
+        width: 150px;
       }
     }
   </style>
@@ -89,6 +166,16 @@
   <div id="dropzone">Drop your file here or click to select</div>
   <input type="file" id="fileInput" accept=".txt,.json,.md,.yaml,.yml,.csv,.log,.ini,.conf" class="hidden" />
   <div id="help" class="hidden">Click any token to copy it to your clipboard!</div>
+  <div id="regex-manager">
+    <h3>Token Filter Rules (Regex)</h3>
+    <div class="copiable-note">
+      You can add rules to <b>include or exclude</b> tokens by regex.<br>
+      <span style="color:#222;">Inclusion rules are applied first. If any <span style="color:#39d134;">Include</span> rule matches, the token is copiable. If none match and there is at least one <span style="color:#39d134;">Include</span> rule, the token is NOT copiable.<br>
+      Otherwise, all tokens are included except those that match an <span style="color:#be3838;">Exclude</span> rule.</span>
+    </div>
+    <form id="regex-list" autocomplete="off"></form>
+    <button id="add-regex-btn" type="button">+ Add Rule</button>
+  </div>
   <div id="output" class="hidden"></div>
 
   <script>
@@ -98,7 +185,12 @@
     const dropzone = document.getElementById('dropzone');
     const clipboardDisplayDiv = document.getElementById('clipboard-display');
     const clipboardValueSpan = document.getElementById('clipboard-value');
-    // REMOVED: const refreshClipboardBtn = document.getElementById('refreshClipboardBtn');
+    const regexManager = document.getElementById('regex-manager');
+    const regexList = document.getElementById('regex-list');
+    const addRegexBtn = document.getElementById('add-regex-btn');
+
+    // Copiable token filters: array of {pattern, mode: "include"|"exclude"}
+    let regexRules = [];
 
     // Keep track of only the most recently copied token
     let lastCopiedToken = "";
@@ -108,9 +200,89 @@
     let currentTokenIndex = null;
     // Cache the tokens and their DOM elements for tabbing/copying
     let tokenElements = [];
+    // Auxiliary array mapping true/false for copiable status per tokenElements[i]
+    let tokenCopiableStates = [];
 
     // For detecting if the user is entering a number to advance
     let pendingTabAdvance = ""; // e.g. stores "3" if user types 3 before tab
+
+    // Regex manager UI functions
+    function renderRegexRules() {
+      regexList.innerHTML = "";
+      regexRules.forEach((rule, idx) => {
+        const row = document.createElement("div");
+        row.className = "regex-row";
+
+        // Regex input
+        const regexInput = document.createElement("input");
+        regexInput.type = "text";
+        regexInput.value = rule.pattern;
+        regexInput.placeholder = "Enter regex (e.g., ^\\w+$)";
+        regexInput.title = "Regex pattern";
+        regexInput.spellcheck = false;
+        regexInput.autocomplete = "off";
+
+        // Type selector
+        const select = document.createElement("select");
+        const optInclude = document.createElement("option");
+        optInclude.value = "include";
+        optInclude.textContent = "Include";
+        select.appendChild(optInclude);
+        const optExclude = document.createElement("option");
+        optExclude.value = "exclude";
+        optExclude.textContent = "Exclude";
+        select.appendChild(optExclude);
+        select.value = rule.mode;
+
+        // Remove button
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Remove";
+        removeBtn.style.marginLeft = "0.5em";
+        removeBtn.onclick = () => {
+          regexRules.splice(idx, 1);
+          renderRegexRules();
+          if(fileLoaded) renderTokens(lastInputFileText);
+        };
+
+        // Error message span
+        const errorSpan = document.createElement("span");
+        errorSpan.className = "error-msg";
+
+        // Listener for regex or type change
+        function updateRule() {
+          const pattern = regexInput.value;
+          const mode = select.value;
+          // Validate regex
+          let valid = true;
+          try {
+            new RegExp(pattern);
+            errorSpan.textContent = "";
+          } catch (e) {
+            errorSpan.textContent = "Invalid regex";
+            valid = false;
+          }
+          regexRules[idx] = {pattern, mode};
+          if(valid && fileLoaded) renderTokens(lastInputFileText);
+        }
+        regexInput.addEventListener("input", updateRule);
+        select.addEventListener("change", updateRule);
+
+        row.appendChild(regexInput);
+        row.appendChild(select);
+        row.appendChild(removeBtn);
+        row.appendChild(errorSpan);
+        regexList.appendChild(row);
+      });
+    }
+
+    addRegexBtn.onclick = () => {
+      regexRules.push({pattern: "", mode: "include"});
+      renderRegexRules();
+    };
+
+    // Store input text for rerender when file loaded and rules change
+    let lastInputFileText = "";
 
     function removeDropzone() {
       if (dropzone && dropzone.parentNode) {
@@ -128,11 +300,13 @@
         currentTokenIndex = null;
         updateClipboardDisplay();
         tokenElements = [];
+        tokenCopiableStates = [];
         return;
       }
       const reader = new FileReader();
       reader.onload = function(event) {
         const text = event.target.result || "";
+        lastInputFileText = text;
         renderTokens(text);
         output.classList.remove('hidden');
         help.classList.remove('hidden');
@@ -223,9 +397,55 @@
       return tokens;
     }
 
+    // Rule application function: returns true if this token is copiable
+    function isTokenCopiable(tokenText) {
+      // Ignore spaces/newlines (copiability is defined only for tokens rendered as .token)
+      if (!tokenText) return false;
+      // Pre-parse regex rules to [{reObj, mode}] filtering invalid regex
+      let parsedRules = [];
+      for(let i=0;i<regexRules.length;i++){
+        const {pattern, mode} = regexRules[i];
+        if (pattern.trim() === "") continue;
+        try {
+          let re = new RegExp(pattern);
+          parsedRules.push({re, mode});
+        } catch (e) {
+          continue;
+        }
+      }
+      // Split into inclusives and exclusives
+      const includes = parsedRules.filter(r => r.mode === "include");
+      const excludes = parsedRules.filter(r => r.mode === "exclude");
+
+      if (includes.length > 0) {
+        for (let r of includes) {
+          if (r.re.test(tokenText)) return true;
+        }
+        // Only copiable if included by at least one; else not copiable
+        return false;
+      }
+      // Otherwise, check all exclude rules:
+      for (let r of excludes) {
+        if (r.re.test(tokenText)) return false;
+      }
+      // Default copiable
+      return true;
+    }
+
     function renderTokens(text) {
       const tokens = tokenize(text);
       let html = '';
+      // Precompute copiable array
+      let copiableArr = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.isNewline || t.isSpace) {
+          copiableArr.push(false);
+          continue;
+        }
+        copiableArr.push(isTokenCopiable(t.text));
+      }
+      let copI = 0;
       for (let i = 0; i < tokens.length; i++) {
         const t = tokens[i];
         if (t.isNewline) {
@@ -233,13 +453,21 @@
         } else if (t.isSpace) {
           html += t.text.replace(/ /g, '&nbsp;');
         } else {
-          html += `<span class="token" data-token="${encodeURIComponent(t.text)}" tabindex="0" data-token-idx="${i}">${escapeHtml(t.text)}</span>`;
+          // Use copiable precomputation for efficiency
+          const copiable = copiableArr[i];
+          let classList = "token";
+          if (!copiable) classList += " noncopiable";
+          html += `<span class="${classList}" data-token="${encodeURIComponent(t.text)}" tabindex="0" data-token-idx="${i}"${!copiable?' aria-disabled="true"':''}>${escapeHtml(t.text)}</span>`;
         }
       }
       output.innerHTML = html;
 
       // Store live NodeList of tokens
       tokenElements = Array.from(output.querySelectorAll('.token'));
+      tokenCopiableStates = [];
+      for (let i = 0; i < tokenElements.length; i++) {
+        tokenCopiableStates[i] = !tokenElements[i].classList.contains("noncopiable");
+      }
     }
 
     // Clipboard display only shows most recent copied token
@@ -262,12 +490,13 @@
 
     // Event delegation for copying
     output.addEventListener('click', function(e) {
-      if (e.target.classList.contains('token')) {
+      if (e.target.classList.contains('token') && !e.target.classList.contains('noncopiable')) {
         copyTokenSpan(e.target);
       }
     });
 
     function copyTokenSpan(tokenSpan) {
+      if (tokenSpan.classList.contains('noncopiable')) return;
       const text = decodeURIComponent(tokenSpan.getAttribute('data-token'));
       // Copy to clipboard
       copyTextToClipboard(text);
@@ -305,11 +534,14 @@
       }
     }
 
-    // Handle Tab and Shift-Tab to advance or go back and copy token (with optional N tab)
+    // On Tab/Shift-Tab, skip over noncopiable tokens
     document.addEventListener('keydown', function(e) {
       if (!fileLoaded || !tokenElements.length) return;
       // Ignore if a modal/input is focused, except for the main window or tokens
       const active = document.activeElement;
+      // Don't intercept key in regex manager
+      if (regexManager.contains(active) && !(active.classList && active.classList.contains('token'))) return;
+
       // Allow in document or when token is focused
       if (
         active === document.body ||
@@ -345,27 +577,35 @@
             startIdx = direction === 1 ? -1 : 0;
           }
 
-          // Calculate next copiable token index (skip spaces/newlines)
+          // Now, loop for N copiable tokens
           let nextIdx = startIdx;
           let tokensMoved = 0;
-          while (tokensMoved < advance) {
-            nextIdx += direction;
-            if (nextIdx >= tokenElements.length) {
-              // Going forward past end, cycle to start
-              nextIdx = 0;
-            } else if (nextIdx < 0) {
-              // Going backward past start, cycle to end
-              nextIdx = tokenElements.length - 1;
+          let len = tokenElements.length;
+          while(tokensMoved < advance) {
+            let found = false;
+            let attempts = 0;
+            while(attempts < len) {
+              nextIdx += direction;
+              if (nextIdx >= len) nextIdx = 0;
+              else if (nextIdx < 0) nextIdx = len - 1;
+
+              if (tokenCopiableStates[nextIdx]) {
+                found = true;
+                break;
+              }
+              attempts++;
             }
+            if (!found) break; // no copiable token found
             tokensMoved++;
           }
 
-          // Now, nextIdx points to the token to copy
-          const newTokenSpan = tokenElements[nextIdx];
-          if (newTokenSpan) {
-            copyTokenSpan(newTokenSpan);
-            // Focus for a11y (highlight for keyboard navigation)
-            newTokenSpan.focus();
+          // After all advance steps, nextIdx points at target token
+          if(tokenCopiableStates[nextIdx]) {
+            const newTokenSpan = tokenElements[nextIdx];
+            if (newTokenSpan) {
+              copyTokenSpan(newTokenSpan);
+              newTokenSpan.focus();
+            }
           }
         }
 
@@ -377,7 +617,7 @@
       }
     });
 
-    // REMOVED: Manual refresh button code.
+    renderRegexRules();
 
     // Initially show blank clipboard (should be hidden at startup)
     updateClipboardDisplay();
