@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>File Upload to Token Copy</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2em; }
+    #output { margin-top: 2em; padding: 1em; border: 1px solid #ccc; background: #fafafa; }
+    .hidden { display: none; }
+    .token {
+      display: inline-block;
+      margin: 0 2px 4px 0;
+      padding: 2px 8px;
+      background: #e0eaff;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.1s;
+      border: 1px solid #b4c8ed;
+      font-size: 1em;
+      user-select: all;
+    }
+    .token.copied {
+      background: #acf2bd;
+      border-color: #7fda94;
+    }
+    #output pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #help {
+      color: #666;
+      font-size: 0.93em;
+    }
+    #dropzone {
+      margin-bottom: 1.5em;
+      border: 2px dashed #b4c8ed;
+      background: #f4f9ff;
+      padding: 2.5em 1em;
+      text-align: center;
+      font-size: 1.07em;
+      color: #4570b5;
+      transition: background 0.15s, border-color 0.15s;
+      cursor: pointer;
+    }
+    #dropzone.dragover {
+      background: #e6efff;
+      border-color: #66aaff;
+      color: #264986;
+    }
+    #clipboard-display {
+      position: sticky;
+      top: 0;
+      z-index: 99;
+      margin-top: 0;
+      margin-bottom: 2em;
+      padding: 1em;
+      border: 1px solid #b6e2b9;
+      background: #f2fff3;
+      font-size: 1em;
+      color: #256128;
+      min-height: 1.5em;
+      word-break: break-all;
+      box-shadow: 0 2px 12px 0 rgba(50,120,80,0.08);
+    }
+    #clipboard-label {
+      font-weight: bold;
+      color: #226537;
+      margin-right: 0.6em;
+    }
+    /* Add a small border and shadow when sticky, for effect */
+    #clipboard-display {
+      transition: box-shadow 0.19s;
+    }
+    @media (max-width: 650px) {
+      #clipboard-display {
+        font-size: 0.98em;
+        padding: 0.7em 0.3em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="clipboard-display" class="hidden">
+    <span id="clipboard-label">Clipboard:</span>
+    <span id="clipboard-value" style="font-family: monospace; color:#155119;"></span>
+  </div>
+  <h1 style="margin-top:2.5em;">Drag and Drop a File</h1>
+  <div id="dropzone">Drop your file here or click to select</div>
+  <input type="file" id="fileInput" accept=".txt,.json,.md,.yaml,.yml,.csv,.log,.ini,.conf" class="hidden" />
+  <div id="help" class="hidden">Click any token to copy it to your clipboard!</div>
+  <div id="output" class="hidden"></div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const output = document.getElementById('output');
+    const help = document.getElementById('help');
+    const dropzone = document.getElementById('dropzone');
+    const clipboardDisplayDiv = document.getElementById('clipboard-display');
+    const clipboardValueSpan = document.getElementById('clipboard-value');
+    // REMOVED: const refreshClipboardBtn = document.getElementById('refreshClipboardBtn');
+
+    // Keep track of only the most recently copied token
+    let lastCopiedToken = "";
+    let fileLoaded = false;
+
+    // Index of the currently selected/copied token, null if none
+    let currentTokenIndex = null;
+    // Cache the tokens and their DOM elements for tabbing/copying
+    let tokenElements = [];
+
+    // For detecting if the user is entering a number to advance
+    let pendingTabAdvance = ""; // e.g. stores "3" if user types 3 before tab
+
+    function removeDropzone() {
+      if (dropzone && dropzone.parentNode) {
+        dropzone.parentNode.removeChild(dropzone);
+      }
+    }
+
+    function handleFile(file) {
+      if (!file) {
+        output.textContent = "Please select a file.";
+        output.classList.remove('hidden');
+        help.classList.add('hidden');
+        fileLoaded = false;
+        lastCopiedToken = "";
+        currentTokenIndex = null;
+        updateClipboardDisplay();
+        tokenElements = [];
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const text = event.target.result || "";
+        renderTokens(text);
+        output.classList.remove('hidden');
+        help.classList.remove('hidden');
+        fileLoaded = true;
+        lastCopiedToken = "";
+        currentTokenIndex = null;
+        updateClipboardDisplay();
+        // Remove the dropzone once file is loaded
+        removeDropzone();
+      };
+      reader.readAsText(file);
+    }
+
+    // Drag & Drop logic
+    if (dropzone) {
+      dropzone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+
+      dropzone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+
+      dropzone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          fileInput.value = ""; // clear previous selection
+          handleFile(files[0]);
+        }
+      });
+
+      // Click dropzone to open file selector
+      dropzone.addEventListener('click', function() {
+        fileInput.value = ""; // clear previous selection
+        fileInput.click();
+      });
+    }
+
+    // Input file selection
+    fileInput.addEventListener('change', function() {
+      const file = fileInput.files[0];
+      handleFile(file);
+    });
+
+    function escapeHtml(text) {
+      var map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+      return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    function tokenize(text) {
+      // Split into tokens: words, numbers, punctuation, but preserve lines.
+      // We'll treat all whitespace (\s+) as "splitters", except newlines.
+      // So split by tokens and newlines.
+      const tokens = [];
+      // Split on newline, then tokenize each line
+      const lines = text.split('\n');
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        // Match words/numbers/punctuation
+        // ([^\s]+) matches non-whitespace tokens
+        // (\s+) matches whitespace (to preserve indentation)
+        const parts = line.match(/([^\s]+)|(\s+)/g) || [];
+        if (parts.length === 0 && li < lines.length - 1) {
+          // blank line, preserve as newline
+          tokens.push({text: "", isNewline: true});
+        }
+        for (const t of parts) {
+          if (/^\s+$/.test(t)) {
+            if (t.indexOf(' ') !== -1) {
+              tokens.push({text: t, isSpace: true});
+            }
+          } else {
+            tokens.push({text: t});
+          }
+        }
+        if (li < lines.length - 1) tokens.push({text: "\n", isNewline: true});
+      }
+      return tokens;
+    }
+
+    function renderTokens(text) {
+      const tokens = tokenize(text);
+      let html = '';
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.isNewline) {
+          html += '<br>';
+        } else if (t.isSpace) {
+          html += t.text.replace(/ /g, '&nbsp;');
+        } else {
+          html += `<span class="token" data-token="${encodeURIComponent(t.text)}" tabindex="0" data-token-idx="${i}">${escapeHtml(t.text)}</span>`;
+        }
+      }
+      output.innerHTML = html;
+
+      // Store live NodeList of tokens
+      tokenElements = Array.from(output.querySelectorAll('.token'));
+    }
+
+    // Clipboard display only shows most recent copied token
+    function updateClipboardDisplay() {
+      if (!fileLoaded || !lastCopiedToken) {
+        clipboardDisplayDiv.classList.add('hidden');
+      } else {
+        clipboardDisplayDiv.classList.remove('hidden');
+      }
+      if (!fileLoaded) {
+        clipboardValueSpan.textContent = "";
+        return;
+      }
+      if (!lastCopiedToken) {
+        clipboardValueSpan.textContent = "";
+      } else {
+        clipboardValueSpan.textContent = lastCopiedToken;
+      }
+    }
+
+    // Event delegation for copying
+    output.addEventListener('click', function(e) {
+      if (e.target.classList.contains('token')) {
+        copyTokenSpan(e.target);
+      }
+    });
+
+    function copyTokenSpan(tokenSpan) {
+      const text = decodeURIComponent(tokenSpan.getAttribute('data-token'));
+      // Copy to clipboard
+      copyTextToClipboard(text);
+      // Visually mark as 'copied' for a moment
+      tokenSpan.classList.add('copied');
+      setTimeout(() => { tokenSpan.classList.remove('copied'); }, 600);
+      // Only record/display the latest token
+      lastCopiedToken = text;
+      updateClipboardDisplay();
+      // Update (and focus) current token index for Tab navigation
+      if (tokenElements && tokenElements.length) {
+        const idx = tokenElements.indexOf(tokenSpan);
+        if (idx !== -1) {
+          currentTokenIndex = idx;
+          tokenElements[currentTokenIndex].focus();
+        }
+      }
+    }
+
+    // Optionally keep this for fallback browser clipboard copy, but not for display.
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      } else {
+        // Fallback for older browsers
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // Handle Tab and Shift-Tab to advance or go back and copy token (with optional N tab)
+    document.addEventListener('keydown', function(e) {
+      if (!fileLoaded || !tokenElements.length) return;
+      // Ignore if a modal/input is focused, except for the main window or tokens
+      const active = document.activeElement;
+      // Allow in document or when token is focused
+      if (
+        active === document.body ||
+        active === output ||
+        (active.classList && active.classList.contains('token'))
+      ) {
+        // Ignore modifier keys except Shift for focus order
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+        // Track pendingTabAdvance: if key is a digit and not currently copying, collect it
+        if (/^[0-9]$/.test(e.key)) {
+          pendingTabAdvance += e.key;
+          // Optionally, provide visual feedback (not implemented)
+          e.preventDefault();
+          return;
+        }
+
+        // Tab or Shift-Tab is pressed: process token advance or reverse and copy
+        if (e.key === "Tab") {
+          e.preventDefault();
+          let advance = 1; // Default is 1
+          if (pendingTabAdvance.length > 0) {
+            advance = parseInt(pendingTabAdvance, 10);
+            if (isNaN(advance) || advance < 1) advance = 1;
+          }
+          pendingTabAdvance = ""; // Clear buffer after Tab
+
+          let direction = e.shiftKey ? -1 : 1;
+
+          let startIdx = currentTokenIndex;
+          // If no token has been copied yet, or index out of range, set startIdx for correct cycling
+          if (typeof startIdx !== 'number' || startIdx < 0 || startIdx >= tokenElements.length) {
+            startIdx = direction === 1 ? -1 : 0;
+          }
+
+          // Calculate next copiable token index (skip spaces/newlines)
+          let nextIdx = startIdx;
+          let tokensMoved = 0;
+          while (tokensMoved < advance) {
+            nextIdx += direction;
+            if (nextIdx >= tokenElements.length) {
+              // Going forward past end, cycle to start
+              nextIdx = 0;
+            } else if (nextIdx < 0) {
+              // Going backward past start, cycle to end
+              nextIdx = tokenElements.length - 1;
+            }
+            tokensMoved++;
+          }
+
+          // Now, nextIdx points to the token to copy
+          const newTokenSpan = tokenElements[nextIdx];
+          if (newTokenSpan) {
+            copyTokenSpan(newTokenSpan);
+            // Focus for a11y (highlight for keyboard navigation)
+            newTokenSpan.focus();
+          }
+        }
+
+        // For any other key, reset buffer
+        // But allow Shift, Backspace and Control keys for navigation
+        if (!/^[0-9]$/.test(e.key) && e.key !== "Shift" && e.key !== "Backspace") {
+          pendingTabAdvance = "";
+        }
+      }
+    });
+
+    // REMOVED: Manual refresh button code.
+
+    // Initially show blank clipboard (should be hidden at startup)
+    updateClipboardDisplay();
+  </script>
+</body>
+</html>
