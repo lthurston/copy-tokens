@@ -1,0 +1,208 @@
+body { font-family: Arial, sans-serif; margin: 2em; }
+#output-container {
+  margin-top: 2em;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+#output {
+  padding: 0;
+  border: 1px solid #ccc;
+  background: #fafafa;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex-grow: 1;
+  width: 100%;
+  /* This fixes selection highlight artifacts & improves alignment in most browsers */
+  font-size: 1em;
+  line-height: 2.2; /* Increased to accommodate token padding, borders, and margins */
+}
+#output > div {
+  /* Let each line be its natural height based on tokens */
+  line-height: 2.2;
+  box-sizing: border-box;
+  /* Ensure minimum height for empty lines */
+  min-height: 2.2em;
+}
+#line-numbers {
+  font-family: monospace;
+  color: #bbbbbb;
+  background: #f5f7fc;
+  border-right: 1px solid #e3e3e3;
+  padding: 0;
+  min-width: 2.8em;
+  text-align: right;
+  user-select: none;
+  white-space: pre;
+  /* Use block for each line's number, flex disables line-height sync! */
+  display: block;
+  line-height: 2.2; /* Match output line-height */
+}
+#line-numbers .lnum {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.7em;
+  /* Remove margin and set no extra spacing, rely on line-height */
+  margin: 0;
+  font-size: 1em;
+  line-height: 2.2; /* Match output line-height as fallback */
+  box-sizing: border-box;
+  /* Height will be set dynamically by syncLineNumberHeights() to match actual rendered line heights */
+}
+.hidden { display: none; }
+.token {
+  display: inline-block;
+  margin: 0 2px 4px 0;
+  padding: 2px 8px;
+  background: #e0eaff;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.1s;
+  border: 1px solid #b4c8ed;
+  font-size: 1em;
+  user-select: all;
+}
+.token.copied {
+  background: #acf2bd;
+  border-color: #7fda94;
+}
+.token.noncopiable {
+  opacity: 0.58;
+  color: #a0a0a0;
+  background: #f1f1f1;
+  border-color: #cccccc;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+#output pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#help {
+  color: #666;
+  font-size: 0.93em;
+}
+#dropzone {
+  margin-bottom: 1.5em;
+  border: 2px dashed #b4c8ed;
+  background: #f4f9ff;
+  padding: 2.5em 1em;
+  text-align: center;
+  font-size: 1.07em;
+  color: #4570b5;
+  transition: background 0.15s, border-color 0.15s;
+  cursor: pointer;
+}
+#dropzone.dragover {
+  background: #e6efff;
+  border-color: #66aaff;
+  color: #264986;
+}
+#clipboard-display {
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  margin-top: 0;
+  margin-bottom: 2em;
+  padding: 1em;
+  border: 1px solid #b6e2b9;
+  background: #f2fff3;
+  font-size: 1em;
+  color: #256128;
+  min-height: 1.5em;
+  word-break: break-all;
+  box-shadow: 0 2px 12px 0 rgba(50,120,80,0.08);
+}
+#clipboard-label {
+  font-weight: bold;
+  color: #226537;
+  margin-right: 0.6em;
+}
+#clipboard-display {
+  transition: box-shadow 0.19s;
+}
+#regex-manager {
+  margin: 2em 0 1em 0;
+  border: 1px solid #d2d9ee;
+  background: #f5f8ff;
+  padding: 1.1em;
+  border-radius: 7px;
+  max-width: 740px;
+}
+#regex-manager h3 {
+  margin-top: 0.04em;
+  margin-bottom: 0.55em;
+  font-size: 1.1em;
+  color: #23416e;
+  font-weight: bold;
+}
+.regex-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: .7em;
+}
+.regex-row input[type="text"] {
+  font-family: monospace;
+  font-size: 1em;
+  width: 300px;
+  margin-right: .6em;
+  padding: 2px 6px;
+}
+.regex-row select {
+  margin-right: .6em;
+  font-size: 1em;
+}
+.regex-row button {
+  margin-right: .2em;
+}
+#add-regex-btn {
+  background: #456cff;
+  color: white;
+  padding: 0.38em 1em;
+  border: none;
+  border-radius: 3px;
+  font-size: 0.98em;
+  cursor: pointer;
+  margin-top: .32em;
+  transition: background 0.13s;
+}
+#add-regex-btn:hover {
+  background: #314fb5;
+}
+.regex-row .error-msg {
+  color: #ac3151;
+  font-size: 0.95em;
+  margin-left: .7em;
+}
+.copiable-note {
+  color: #456cff;
+  font-size: 0.97em;
+  margin-top: .35em;
+  margin-bottom: .3em;
+  padding-left: .1em;
+}
+@media (max-width: 650px) {
+  #clipboard-display {
+    font-size: 0.98em;
+    padding: 0.7em 0.3em;
+  }
+  #regex-manager {
+    padding: 0.6em;
+    max-width: 100%;
+  }
+  .regex-row input[type="text"] {
+    width: 150px;
+  }
+  #output-container {
+    flex-direction: column;
+  }
+  #line-numbers {
+    min-width: 1.7em;
+    font-size: 0.92em;
+  }
+}
+
