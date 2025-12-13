@@ -298,6 +298,35 @@ body {
 #add-regex-btn:hover {
   background: var(--button-primary-hover);
 }
+#filter-controls {
+  margin-top: 1em;
+  padding-top: 1em;
+  border-top: 1px solid var(--border-regex-manager);
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+#apply-filter-btn,
+#reset-filter-btn {
+  background: var(--button-primary);
+  color: white;
+  padding: 0.5em 1em;
+  border: none;
+  border-radius: 3px;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: background 0.13s;
+}
+#apply-filter-btn:hover,
+#reset-filter-btn:hover {
+  background: var(--button-primary-hover);
+}
+#reset-filter-btn {
+  background: var(--text-secondary);
+}
+#reset-filter-btn:hover {
+  background: var(--text-primary);
+}
 .regex-row .error-msg {
   color: var(--text-error);
   font-size: 0.95em;

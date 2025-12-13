@@ -12,6 +12,9 @@ const addRegexBtn = document.getElementById('add-regex-btn');
 const themeSelect = document.getElementById('theme-select');
 const themeSelectorStandalone = document.getElementById('theme-selector-standalone');
 const themeSelectorClipboard = document.getElementById('theme-selector-clipboard');
+const filterControls = document.getElementById('filter-controls');
+const applyFilterBtn = document.getElementById('apply-filter-btn');
+const resetFilterBtn = document.getElementById('reset-filter-btn');
 
 // Theme management
 function getStoredTheme() {
@@ -154,6 +157,16 @@ function renderRegexRules() {
     row.appendChild(errorSpan);
     regexList.appendChild(row);
   });
+  
+  // Show/hide filter controls based on whether there are any regex rules
+  // Show as soon as any rule is added (even if pattern is empty)
+  if (filterControls) {
+    if (regexRules.length > 0) {
+      filterControls.classList.remove('hidden');
+    } else {
+      filterControls.classList.add('hidden');
+    }
+  }
 }
 
 addRegexBtn.onclick = () => {
@@ -163,6 +176,10 @@ addRegexBtn.onclick = () => {
 
 // Store input text for rerender when file loaded and rules change
 let lastInputFileText = "";
+// Store original file text for reset functionality
+let originalFileText = "";
+// Track if filter is currently applied
+let filterApplied = false;
 
 function removeDropzone() {
   if (dropzone && dropzone.parentNode) {
@@ -210,6 +227,11 @@ function handleFile(file) {
   reader.onload = function(event) {
     const text = event.target.result || "";
     lastInputFileText = text;
+    originalFileText = text; // Store original for reset
+    filterApplied = false; // Reset filter state
+    if (resetFilterBtn) {
+      resetFilterBtn.classList.add('hidden');
+    }
     renderTokens(text);
     outputContainer.classList.remove('hidden');
     help.classList.remove('hidden');
@@ -339,6 +361,125 @@ function isTokenCopiable(tokenText) {
   }
   // Default copiable
   return true;
+}
+
+// Rule application function for display filtering: returns true if token should be displayed
+function shouldDisplayToken(tokenText) {
+  if (!tokenText) return true; // Always show spaces/newlines
+  // Pre-parse regex rules to [{reObj, mode}] filtering invalid regex
+  let parsedRules = [];
+  for(let i=0;i<regexRules.length;i++){
+    const {pattern, mode} = regexRules[i];
+    if (pattern.trim() === "") continue;
+    try {
+      let re = new RegExp(pattern);
+      parsedRules.push({re, mode});
+    } catch (e) {
+      continue;
+    }
+  }
+  // Split into inclusives and exclusives
+  const includes = parsedRules.filter(r => r.mode === "include");
+  const excludes = parsedRules.filter(r => r.mode === "exclude");
+
+  if (includes.length > 0) {
+    // If there are include rules, only show tokens that match at least one
+    for (let r of includes) {
+      if (r.re.test(tokenText)) return true;
+    }
+    return false; // Don't display if no include rule matches
+  }
+  // Otherwise, check all exclude rules - hide tokens that match
+  for (let r of excludes) {
+    if (r.re.test(tokenText)) return false;
+  }
+  // Default: display the token
+  return true;
+}
+
+// Apply filter to displayed content
+function applyFilter() {
+  if (!fileLoaded || !originalFileText) return;
+  
+  const tokens = tokenize(originalFileText);
+  const filteredTokens = [];
+  let lastKeptWasToken = false; // Track if last kept item was a token
+  let lastKeptIndex = -1; // Track index of last kept token
+  
+  // Filter tokens based on regex rules
+  // Ensure proper spacing to prevent token merging
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    
+    if (token.isNewline) {
+      // Always keep newlines
+      filteredTokens.push(token);
+      lastKeptWasToken = false;
+      lastKeptIndex = -1;
+    } else if (token.isSpace) {
+      // Always keep spaces
+      filteredTokens.push(token);
+      lastKeptWasToken = false;
+    } else if (shouldDisplayToken(token.text)) {
+      // Keep tokens that should be displayed
+      // Check if we need to add a space to prevent merging with previous kept token
+      if (lastKeptWasToken && lastKeptIndex >= 0) {
+        // Check if there was any space or filtered token between last kept token and this one
+        let needsSpace = true;
+        for (let j = lastKeptIndex + 1; j < i; j++) {
+          if (tokens[j].isSpace) {
+            needsSpace = false; // Space already exists
+            break;
+          }
+          if (tokens[j].isNewline) {
+            needsSpace = false; // Newline separates them
+            break;
+          }
+        }
+        // If no space found between this and previous kept token, add one
+        if (needsSpace) {
+          filteredTokens.push({text: " ", isSpace: true, lineNumber: token.lineNumber});
+        }
+      }
+      filteredTokens.push(token);
+      lastKeptWasToken = true;
+      lastKeptIndex = i;
+    }
+    // Filtered-out tokens are simply not added - spacing is handled above
+  }
+  
+  // Reconstruct text from filtered tokens
+  // This preserves the original spacing structure and prevents token merging
+  let filteredText = "";
+  for (const token of filteredTokens) {
+    if (token.isNewline) {
+      filteredText += "\n";
+    } else if (token.isSpace) {
+      filteredText += token.text;
+    } else {
+      filteredText += token.text;
+    }
+  }
+  
+  // Update lastInputFileText and render
+  lastInputFileText = filteredText;
+  filterApplied = true;
+  if (resetFilterBtn) {
+    resetFilterBtn.classList.remove('hidden');
+  }
+  renderTokens(filteredText);
+}
+
+// Reset filter to show original content
+function resetFilter() {
+  if (!fileLoaded || !originalFileText) return;
+  
+  lastInputFileText = originalFileText;
+  filterApplied = false;
+  if (resetFilterBtn) {
+    resetFilterBtn.classList.add('hidden');
+  }
+  renderTokens(originalFileText);
 }
 
 function renderTokens(text) {
@@ -585,6 +726,14 @@ document.addEventListener('keydown', function(e) {
 });
 
 renderRegexRules();
+
+// Add event listeners for filter buttons
+if (applyFilterBtn) {
+  applyFilterBtn.addEventListener('click', applyFilter);
+}
+if (resetFilterBtn) {
+  resetFilterBtn.addEventListener('click', resetFilter);
+}
 
 // Ensure clipboard is hidden on page load (before any file is uploaded)
 // This is redundant but ensures it's definitely hidden
