@@ -1,0 +1,39 @@
+DNS Records:
+
+abilene.shubbubbers.au.	A	300	56.222.98.14
+aca.shubbubbers.au.	A	300	56.245.166.142
+acls.shubbubbers.au.	A	300	56.48.48.88
+alg.shubbubbers.au.	A	300	56.222.211.154
+api.shubbubbers.au.	A	300	56.238.57.168
+api.staging.shubbubbers.au.	A	300	56.239.246.193
+apparatuspress.shubbubbers.au.	A	300	56.72.180.30
+arizona.shubbubbers.au.	A	300	56.198.59.213
+artepublicopress.shubbubbers.au.	A	300	56.222.67.30
+aupress.shubbubbers.au.	A	300	56.226.176.231
+bfi.shubbubbers.au.	A	300	56.238.87.78
+brown.shubbubbers.au.	A	300	56.69.122.197
+bwarc.shubbubbers.au.	A	300	56.67.5.195
+concordia.shubbubbers.au.	A	300	56.194.25.231
+cornell.shubbubbers.au.	A	300	56.211.123.135
+cornellpress.shubbubbers.au.	A	300	56.211.123.135
+ctsdh.shubbubbers.au.	A	300	56.122.150.43
+cuny.shubbubbers.au.	A	300	56.202.246.233
+demo.shubbubbers.au.	A	300	56.192.138.123
+dhdebates.shubbubbers.au.	A	300	56.99.236.64
+disasterrecovery.shubbubbers.au.	A	300	56.202.39.166
+ealliance.shubbubbers.au.	A	300	56.232.164.55
+shubbubbers.au.	A	300 56.76.21.21
+
+shubbubbers.au.	TXT	300 "google-site-verification=asdjkfhadkfjhasdkfjhasdkfjhasdkfjhasdfkjhasdf"
+
+shubbubbers.au.	MX	300	1 aspmx.l.google.com.
+shubbubbers.au.	MX	300	5 alt1.aspmx.l.google.com.
+shubbubbers.au.	MX	300	5 alt2.aspmx.l.google.com.
+shubbubbers.au.	MX	300	10 alt3.aspmx.l.google.com.
+shubbubbers.au.	MX	300	10 alt4.aspmx.l.google.com.
+
+s1._domainkey.shubbubbers.au.	CNAME	300	s1.domainkey.u456456.wl213.sendgrid.net.
+s2._domainkey.shubbubbers.au.	CNAME	300	s2.domainkey.u123123.wl213.sendgrid.net.
+www.shubbubbers.au.	CNAME	300	cname.vercel-dns.com.
+blog.shubbubbers.au.	CNAME	300	shubbubbers.au.
+em4231.shubbubbers.au.	CNAME	300	adfasdf.wl213.sendgrid.net.
