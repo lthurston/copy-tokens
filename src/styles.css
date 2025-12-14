@@ -145,7 +145,7 @@ body {
 }
 .hidden { display: none !important; }
 #clipboard-display.hidden { display: none !important; }
-#regex-manager.hidden { display: none !important; }
+#token-config-container.hidden { display: none !important; }
 .token {
   display: inline-block;
   margin: 0 2px 4px 0;
@@ -228,13 +228,23 @@ body {
 #clipboard-value {
   color: var(--text-clipboard-value);
 }
-#token-splitter-manager {
+#token-config-container {
   margin: 2em 0 1em 0;
+  display: flex;
+  gap: 1.5em;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+#token-splitter-manager {
+  flex: 1;
+  min-width: 300px;
   border: 1px solid var(--border-regex-manager);
   background: var(--bg-regex-manager);
   padding: 1.1em;
   border-radius: 7px;
-  max-width: 740px;
+  display: flex;
+  flex-direction: column;
 }
 #token-splitter-manager h3 {
   margin-top: 0.04em;
@@ -308,12 +318,14 @@ body {
   border-color: var(--border-secondary);
 }
 #regex-manager {
-  margin: 2em 0 1em 0;
+  flex: 1;
+  min-width: 300px;
   border: 1px solid var(--border-regex-manager);
   background: var(--bg-regex-manager);
   padding: 1.1em;
   border-radius: 7px;
-  max-width: 740px;
+  display: flex;
+  flex-direction: column;
 }
 #regex-manager h3 {
   margin-top: 0.04em;
@@ -513,9 +525,13 @@ body {
     font-size: 0.98em;
     padding: 0.7em 0.3em;
   }
+  #token-config-container {
+    flex-direction: column;
+  }
+  #token-splitter-manager,
   #regex-manager {
+    min-width: 100%;
     padding: 0.6em;
-    max-width: 100%;
   }
   .regex-row input[type="text"] {
     width: 150px;

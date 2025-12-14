@@ -25,29 +25,30 @@
   <div id="dropzone">Drop your file here or click to select</div>
   <input type="file" id="fileInput" accept=".txt,.json,.md,.yaml,.yml,.csv,.log,.ini,.conf" class="hidden" />
   <div id="help" class="hidden">Click any token to copy it to your clipboard!</div>
-  <div id="token-splitter-manager" class="hidden">
-    <h3>Token Splitter</h3>
-    <div class="copiable-note">
-      Specify how tokens should be split. Use a regex pattern or common separators.
+  <div id="token-config-container" class="hidden">
+    <div id="token-splitter-manager">
+      <h3>Token Splitter</h3>
+      <div class="copiable-note">
+        Specify how tokens should be split. Use a regex pattern or common separators.
+      </div>
+      <div class="splitter-controls">
+        <label for="token-splitter">Split Pattern:</label>
+        <input type="text" id="token-splitter" placeholder="\s+" value="\s+" />
+        <button type="button" id="apply-splitter-btn">Apply Splitter</button>
+      </div>
+      <div class="splitter-examples">
+        <strong>Examples:</strong>
+        <button type="button" class="example-btn" data-splitter="\s+">Whitespace (default)</button>
+        <button type="button" class="example-btn" data-splitter=",">Comma</button>
+        <button type="button" class="example-btn" data-splitter="\s*,\s*">Comma with optional spaces</button>
+        <button type="button" class="example-btn" data-splitter="\t">Tab</button>
+        <button type="button" class="example-btn" data-splitter="\s*;\s*">Semicolon</button>
+        <button type="button" class="example-btn" data-splitter="\s*\|\s*">Pipe (|)</button>
+        <button type="button" class="example-btn" data-splitter="\s*:\s*">Colon</button>
+        <button type="button" class="example-btn" data-splitter="\s*=\s*">Equals</button>
+      </div>
     </div>
-    <div class="splitter-controls">
-      <label for="token-splitter">Split Pattern:</label>
-      <input type="text" id="token-splitter" placeholder="\s+" value="\s+" />
-      <button type="button" id="apply-splitter-btn">Apply Splitter</button>
-    </div>
-    <div class="splitter-examples">
-      <strong>Examples:</strong>
-      <button type="button" class="example-btn" data-splitter="\s+">Whitespace (default)</button>
-      <button type="button" class="example-btn" data-splitter=",">Comma</button>
-      <button type="button" class="example-btn" data-splitter="\s*,\s*">Comma with optional spaces</button>
-      <button type="button" class="example-btn" data-splitter="\t">Tab</button>
-      <button type="button" class="example-btn" data-splitter="\s*;\s*">Semicolon</button>
-      <button type="button" class="example-btn" data-splitter="\s*\|\s*">Pipe (|)</button>
-      <button type="button" class="example-btn" data-splitter="\s*:\s*">Colon</button>
-      <button type="button" class="example-btn" data-splitter="\s*=\s*">Equals</button>
-    </div>
-  </div>
-  <div id="regex-manager" class="hidden">
+    <div id="regex-manager">
     <h3>Token Filter Rules (Regex)</h3>
     <div class="copiable-note">
       You can add rules to <b>include or exclude</b> tokens by regex.<br>
@@ -60,6 +61,7 @@
       <button id="apply-filter-btn" type="button">Filter Tokens</button>
       <button id="reset-filter-btn" type="button" class="hidden">Reset to Original</button>
     </div>
+  </div>
   </div>
   <div id="output-container" class="hidden">
     <div id="line-numbers"></div>

@@ -15,6 +15,7 @@ const themeSelectorClipboard = document.getElementById('theme-selector-clipboard
 const filterControls = document.getElementById('filter-controls');
 const applyFilterBtn = document.getElementById('apply-filter-btn');
 const resetFilterBtn = document.getElementById('reset-filter-btn');
+const tokenConfigContainer = document.getElementById('token-config-container');
 const tokenSplitterManager = document.getElementById('token-splitter-manager');
 const tokenSplitterInput = document.getElementById('token-splitter');
 const applySplitterBtn = document.getElementById('apply-splitter-btn');
@@ -220,12 +221,9 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
-    // Hide token splitter manager and regex manager when no file is loaded
-    if (tokenSplitterManager) {
-      tokenSplitterManager.classList.add('hidden');
-    }
-    if (regexManager) {
-      regexManager.classList.add('hidden');
+    // Hide token config container when no file is loaded
+    if (tokenConfigContainer) {
+      tokenConfigContainer.classList.add('hidden');
     }
     tokenElements = [];
     tokenCopiableStates = [];
@@ -248,12 +246,9 @@ function handleFile(file) {
     lastCopiedToken = "";
     currentTokenIndex = null;
     updateClipboardDisplay();
-    // Show token splitter manager and regex manager when file is loaded
-    if (tokenSplitterManager) {
-      tokenSplitterManager.classList.remove('hidden');
-    }
-    if (regexManager) {
-      regexManager.classList.remove('hidden');
+    // Show token config container (splitter and regex manager) when file is loaded
+    if (tokenConfigContainer) {
+      tokenConfigContainer.classList.remove('hidden');
     }
     // Move theme selector into clipboard box when file is loaded
     moveThemeSelectorToClipboard();
